@@ -33,7 +33,7 @@ export const noCostJudge: CostJudge = {
   read: async (items) => items.map(() => null),
 }
 
-const MODEL = 'claude-haiku-4-5'
+const MODEL = 'claude-haiku-5-5'
 const BATCH = 10
 
 const SYSTEM = `You are reading listings for community events in Simcoe County, Ontario, to find what each one costs to attend.
@@ -93,13 +93,19 @@ export function claudeCostJudge(apiKey: string): CostJudge {
 
     const response = await client.messages.create({
       model: MODEL,
-      max_tokens: 2048,
+      max_tokens: 16000,
+      output_config: { effort: 'medium' },
       system: SYSTEM,
       tools: [TOOL],
-      tool_choice: { type: 'tool', name: TOOL.name },
-      messages: [{ role: 'user', content: `${prompt}\n\nRecord a reading for each of the ${batch.length} listings.` }],
+      // Not forced: a forced call skips thinking, and without it Haiku 5.5 quotes a vendor's
+      // fee or the price of lunch as admission.
+      tool_choice: { type: 'auto' },
+      messages: [{ role: 'user', content: `${prompt}\n\nRecord a reading for each of the ${batch.length} listings with the ${TOOL.name} tool.` }],
     })
 
+    // Anything but a finished tool call (a refusal, a cut-off answer) is no reading: a
+    // truncated input can parse as a shorter, valid-looking one and would be cached.
+    if (response.stop_reason !== 'tool_use') throw new Error(`stopped with ${response.stop_reason}`)
     const call = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use')
     if (!call) return batch.map(() => null)
     const byListing = new Map((call.input as ReadingInput).readings.map((r) => [r.listing, r]))

@@ -382,6 +382,12 @@ when it breaks, so nothing here is checked by eye.
   ordinary cost rules over it. Never let a model's verdict set a cost directly. The bar is
   higher for paid than for free on purpose: a free event wrongly marked paid vanishes from
   the view almost everyone uses.
+- **The cost judge's tool call is not forced, and must not be.** On Haiku 5.5 a forced call
+  skips thinking, and without it the model quoted "Vendor Opportunity available for $50" and
+  "Lunch available $10.00" as admission in every run, which marks a free event paid. Left to
+  think at medium effort it read both as no price and kept every real one (40 listings,
+  three runs each, 2026-12-22). The dedup judge still forces its call: over 60 pairs it did
+  no better unforced, and took twice as long.
 - **A source's poster is measured once, and keyed on its URL.** `image_sizes` (migration
   0012) holds a poster's pixel size; `measureImageSizes` fills it after dedup, a few a run,
   by reading only the first 64KB — every format states its size in a header, so a ranged

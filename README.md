@@ -20,7 +20,7 @@ Live: **https://outinsimcoe.ca** (`scec-web.thejeremy-net.workers.dev` still ans
 **listings** (one source's view of one occurrence), reconciled against what was seen before,
 and then clustered into **events**: candidate pairs are gated by date and municipality,
 scored on title, time, place and shared links, and the ambiguous middle is judged by Claude
-(Haiku 4.5) with every verdict cached. See [CLAUDE.md](CLAUDE.md) for the architecture and
+(Haiku 5.5) with every verdict cached. See [CLAUDE.md](CLAUDE.md) for the architecture and
 the things that bite, and [docs/known-issues.md](docs/known-issues.md) for measured
 limitations.
 

@@ -11,11 +11,11 @@ import type { Judge, JudgeInput, JudgeVerdict } from './dedup.ts'
  * and the verdict comes back through a strict tool call, so there is nothing to parse.
  * Every verdict is cached by the caller; a pair is judged once per content hash.
  *
- * Model choice is Jeremy's: Haiku 4.5 (`claude-haiku-4-5`), the cheapest current model,
+ * Model choice is Jeremy's: Haiku 5.5 (`claude-haiku-5-5`), the cheapest current model,
  * which is plenty for a yes/no with two short listings in front of it.
  */
 
-const MODEL = 'claude-haiku-4-5'
+const MODEL = 'claude-haiku-5-5'
 const BATCH = 10
 
 const SYSTEM = `You decide whether two community event listings from different websites describe the SAME real-world event occurrence.
@@ -78,13 +78,17 @@ export function claudeJudge(apiKey: string): Judge {
 
     const response = await client.messages.create({
       model: MODEL,
-      max_tokens: 4096,
+      max_tokens: 8192,
+      output_config: { effort: 'medium' },
       system: SYSTEM,
       tools: [VERDICT_TOOL],
       tool_choice: { type: 'tool', name: VERDICT_TOOL.name },
       messages: [{ role: 'user', content: `${prompt}\n\nRecord a verdict for each of the ${batch.length} pairs.` }],
     })
 
+    // Anything but a finished tool call (a refusal, a cut-off answer) is no verdict: a
+    // truncated input can parse as a shorter, valid-looking one and would be cached.
+    if (response.stop_reason !== 'tool_use') throw new Error(`stopped with ${response.stop_reason}`)
     const call = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use')
     if (!call) return batch.map(() => null)
     const input = call.input as VerdictInput
@@ -96,7 +100,7 @@ export function claudeJudge(apiKey: string): Judge {
   }
 
   return {
-    name: 'claude-haiku-4-5',
+    name: MODEL,
     async judge(pairs) {
       const out: Array<JudgeVerdict | null> = []
       for (let i = 0; i < pairs.length; i += BATCH) {
